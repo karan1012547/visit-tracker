@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visit Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 1rem;
+            font-size: 2rem;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            font-size: 1.1rem;
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .track-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .track-btn:hover {
+            transform: translateY(-2px);
+        }
+        .recent-visits {
+            margin-top: 2rem;
+            text-align: left;
+        }
+        .visit-item {
+            background: #f8f9fa;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 Visit Tracker</h1>
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalVisits">0</div>
+                Total Visits
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="uniqueVisitors">0</div>
+                Unique Visitors
+            </div>
+        </div>
+        
+        <button class="track-btn" onclick="trackVisit()">Track My Visit</button>
+        
+        <div class="recent-visits">
+            <h3>Recent Visits</h3>
+            <div id="visitsList"></div>
+        </div>
+    </div>
+
+    <script>
+        let visits = [];
+        
+        async function trackVisit() {
+            try {
+                const response = await fetch('/api/track', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userAgent: navigator.userAgent,
+                        language: navigator.language,
+                        screen: `${screen.width}x${screen.height}`,
+                        timestamp: new Date().toISOString()
+                    })
+                });
+                
+                const data = await response.json();
+                updateStats(data);
+            } catch (error) {
+                console.error('Tracking failed:', error);
+            }
+        }
+        
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                updateStats(data);
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+        }
+        
+        function updateStats(data) {
+            document.getElementById('totalVisits').textContent = data.totalVisits;
+            document.getElementById('uniqueVisitors').textContent = data.uniqueVisitors;
+            
+            const visitsList = document.getElementById('visitsList');
+            visitsList.innerHTML = data.recentVisits.map(visit => 
+                `<div class="visit-item">
+                    <strong>${new Date(visit.timestamp).toLocaleString()}</strong><br>
+                    ${visit.ip} - ${visit.userAgent.slice(0, 50)}...
+                </div>`
+            ).join('');
+        }
+        
+        // Load stats on page load
+        loadStats();
+        
+        // Track page visibility
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                loadStats();
+            }
+        });
+    </script>
+</body>
+</html>
